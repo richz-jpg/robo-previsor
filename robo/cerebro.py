@@ -37,6 +37,15 @@ class TetoDeGasto(RuntimeError):
     """A rodada chegou no limite de gasto escolhido."""
 
 
+class FalhaDoClaude(RuntimeError):
+    """Uma chamada que não deu certo. `motivo` pode ir para o registro público: nunca traz a previsão."""
+
+    def __init__(self, detalhe: str, motivo: str, usd: float = 0.0):
+        super().__init__(detalhe)
+        self.motivo = motivo
+        self.usd = usd
+
+
 @dataclass
 class Resposta:
     texto: str
@@ -61,10 +70,11 @@ class Gasto:
         if self.usd >= self.teto_usd:
             raise TetoDeGasto(f"gasto da rodada chegou em US$ {self.usd:.2f} (teto US$ {self.teto_usd:.2f})")
 
-    def soma(self, etiqueta: str, r: Resposta | None, erro: str = "") -> None:
+    def soma(self, etiqueta: str, r: Resposta | None, erro: str = "", usd_da_falha: float = 0.0) -> None:
         self.chamadas += 1
         if r is None:
             self.falhas += 1
+            self.usd += usd_da_falha
             self.linhas.append({"pergunta": etiqueta, "erro": erro[:200]})
             return
         self.usd += r.usd
@@ -164,9 +174,15 @@ class ClaudeCode:
         texto = dados.get("result") or ""
         if processo.returncode != 0 or dados.get("is_error") or not texto:
             detalhe = f"{texto} {dados.get('subtype', '')} {erro.decode(errors='replace')[-400:]}".strip()
-            raise (ErroDeCota if _sem_cota(detalhe) else RuntimeError)(
-                f"claude -p falhou (saída {processo.returncode}): {detalhe}"
-            )
+            mensagem = f"claude -p falhou (saída {processo.returncode}): {detalhe}"
+            if _sem_cota(detalhe):
+                raise ErroDeCota(mensagem)
+            motivo = f"saída {processo.returncode}, {dados.get('subtype') or 'sem relatório'}"
+            if texto.startswith("API Error"):
+                motivo += f", {texto[:160]}"
+            elif not texto:
+                motivo += ", resposta vazia"
+            raise FalhaDoClaude(mensagem, motivo, float(dados.get("total_cost_usd") or 0))
         uso = (dados.get("usage") or {}).get("server_tool_use") or {}
         por_modelo = (dados.get("modelUsage") or {}).values()
         buscas = max(uso.get("web_search_requests") or 0, sum(m.get("webSearchRequests") or 0 for m in por_modelo))

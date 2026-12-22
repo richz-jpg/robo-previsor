@@ -17,6 +17,12 @@ json.dump({"args": sys.argv[1:], "env": dict(os.environ), "pedido": pedido, "cwd
 if modo == "demora": time.sleep(30)
 if modo == "cota":
     print(json.dumps({"is_error": True, "result": "You've hit your limit \\u00b7 resets 3pm"})); sys.exit(1)
+if modo == "sobrecarga":
+    print(json.dumps({"is_error": True, "subtype": "success", "result": "API Error: 529 Overloaded",
+                      "total_cost_usd": 0.2})); sys.exit(1)
+if modo == "vaza":
+    print(json.dumps({"is_error": True, "subtype": "error_during_execution",
+                      "result": "Probability: 73%"})); sys.exit(1)
 print(json.dumps({"is_error": False, "result": "ola", "total_cost_usd": 0.42,
   "usage": {"server_tool_use": {"web_search_requests": 0, "web_fetch_requests": 2}},
   "modelUsage": {"claude-opus-5-6": {"webSearchRequests": 5}}}))
@@ -54,6 +60,20 @@ async def test_claude_code_ambiente_limpo_e_so_busca(claude):
     await c.pensar("sistema", "pedido", com_busca=False)
     args = visto()["args"]
     assert args[args.index("--tools") + 1] == "" and "--allowedTools" not in args
+
+
+async def test_falha_diz_o_motivo_sem_mostrar_a_previsao(claude):
+    c, _ = claude("sobrecarga")
+    with pytest.raises(cerebro.FalhaDoClaude) as falha:
+        await c.pensar("s", "p")
+    assert "529" in falha.value.motivo and falha.value.usd == 0.2
+    c, _ = claude("vaza")
+    with pytest.raises(cerebro.FalhaDoClaude) as falha:
+        await c.pensar("s", "p")
+    assert falha.value.motivo == "saída 1, error_during_execution"
+    gasto = cerebro.Gasto(teto_usd=1)
+    gasto.soma("x", None, "erro", 0.2)
+    assert (gasto.usd, gasto.falhas) == (0.2, 1)
 
 
 async def test_claude_code_sem_cota_e_demora(claude):

@@ -206,7 +206,9 @@ class RoboPrevisor(ForecastBot):
                 raise
             except Exception as e:  # noqa: BLE001 - tempo esgotado ou falha passageira: tenta de novo
                 ultimo_erro = e
-                logger.warning("%s: tentativa falhou (%s)", _nome(question), type(e).__name__)
+                logger.warning(
+                    "%s: tentativa falhou (%s)", _nome(question), getattr(e, "motivo", "") or type(e).__name__
+                )
                 continue
             try:
                 le_previsao(question, texto)
@@ -233,7 +235,7 @@ class RoboPrevisor(ForecastBot):
                 self.parou = str(e)
                 raise
             except Exception as e:
-                self.gasto.soma(_nome(question), None, repr(e))
+                self.gasto.soma(_nome(question), None, repr(e), getattr(e, "usd", 0.0))
                 raise
             self.gasto.soma(_nome(question), resposta)
             return resposta.texto
