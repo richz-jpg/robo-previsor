@@ -1,0 +1,63 @@
+name: Robô
+
+# Sozinho, a cada 20 minutos, no modo torneio. Só funciona depois que a variável LIGADO valer "sim"
+# (Settings > Secrets and variables > Actions > Variables). Na mão, em "Run workflow", dá para
+# escolher qualquer modo sem ligar o automático.
+on:
+  schedule:
+    # Três linhas em vez de "*/20": o GitHub atrasa e pula horários cheios e intervalos curtos.
+    - cron: "11 * * * *"
+    - cron: "31 * * * *"
+    - cron: "51 * * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: O que fazer
+        type: choice
+        options: [verificar, teste, torneio, placar]
+        default: verificar
+
+permissions:
+  contents: read
+
+# Duas rodadas de torneio ao mesmo tempo pagariam duas vezes pela mesma pergunta.
+concurrency:
+  group: robo-${{ inputs.modo || 'torneio' }}
+  cancel-in-progress: false
+
+jobs:
+  robo:
+    if: github.event_name != 'schedule' || vars.LIGADO == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.13"
+      - name: Instala o robô
+        timeout-minutes: 10
+        run: uv sync --no-dev --frozen
+      - name: Instala o Claude Code
+        timeout-minutes: 5
+        run: npm install --global @anthropic-ai/claude-code@2.1.354
+      - name: Roda
+        timeout-minutes: 75
+        run: uv run --no-dev --frozen python main.py --modo "$MODO"
+        env:
+          MODO: ${{ inputs.modo || 'torneio' }}
+          PYTHONUNBUFFERED: "1"
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRO: ${{ vars.CEREBRO }}
+          TORNEIOS: ${{ vars.TORNEIOS }}
+          AGENTES: ${{ vars.AGENTES }}
+          ESFORCO: ${{ vars.ESFORCO }}
+          MAX_PERGUNTAS: ${{ vars.MAX_PERGUNTAS }}
+          TETO_USD_POR_RODADA: ${{ vars.TETO_USD_POR_RODADA }}
+          TETO_USD_POR_AGENTE: ${{ vars.TETO_USD_POR_AGENTE }}

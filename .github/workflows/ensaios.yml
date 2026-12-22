@@ -1,0 +1,24 @@
+name: Ensaios
+
+# Roda os testes contra o Metaculus de mentira quando o código muda. Não usa senha nem gasta nada.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ensaios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - run: uv run --frozen pytest -q

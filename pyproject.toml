@@ -1,0 +1,23 @@
+[project]
+name = "robo-previsor"
+version = "0.1.0"
+description = "Robô previsor para os torneios de bots do Metaculus (FutureEval e MiniBench), com o Claude Opus 5.6"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "forecasting-tools==0.3.7",
+    "anthropic>=1.1.0,<2",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "requests>=2.32",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
