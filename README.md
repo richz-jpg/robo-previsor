@@ -2,7 +2,7 @@
 
 Um robô que prevê sozinho nos torneios de bots do Metaculus (MiniBench e FutureEval). Para cada pergunta aberta, três agentes do Claude Opus 5.6 pesquisam na internet, cada um por si, e dão a sua probabilidade. O robô tira a média e envia com o raciocínio.
 
-Ele roda no GitHub, de 20 em 20 minutos, sem computador ligado. **Só começa a gastar e a enviar depois que você criar a variável `LIGADO` com o valor `sim`.**
+Ele roda no GitHub, sem computador ligado. **Só começa a gastar e a enviar depois que você criar a variável `LIGADO` com o valor `sim`.**
 
 ## Colocar para funcionar
 
@@ -23,6 +23,20 @@ Ele roda no GitHub, de 20 em 20 minutos, sem computador ligado. **Só começa a 
 
 Nunca cole uma senha em conversa, código ou arquivo do repositório.
 
+## Relógio externo
+
+O agendamento do GitHub falha muito: pula rodadas e às vezes fica horas parado. As perguntas ficam abertas por poucas horas, então vale usar um relógio de fora, grátis, que chama o robô de 20 em 20 minutos.
+
+1. Crie uma [chave do GitHub](https://github.com/settings/personal-access-tokens/new) só para isso. Em **Repository access**, escolha **Only select repositories** e marque só este. Em **Permissions**, dê **Actions: Read and write** e mais nada.
+2. Crie uma conta em [cron-job.org](https://cron-job.org) e um **cronjob** com:
+   - URL: `https://api.github.com/repos/SEU-USUARIO/robo-previsor/actions/workflows/robo.yml/dispatches`
+   - Horário: a cada 20 minutos
+   - Método: `POST`
+   - Cabeçalhos: `Authorization` com `Bearer SUA-CHAVE` e `Accept` com `application/vnd.github+json`
+   - Corpo: `{"ref":"main","inputs":{"modo":"torneio","automatico":"true"}}`
+
+A chave só consegue mexer nas rodadas deste repositório. Se vazar, apague a chave no GitHub. A variável `LIGADO` continua sendo o botão de desligar.
+
 ## Acompanhar
 
 - `placar`, em Run workflow, mostra quantas perguntas foram previstas, quantas passaram em branco e os pontos.
@@ -37,7 +51,7 @@ Nunca cole uma senha em conversa, código ou arquivo do repositório.
 | `ESFORCO` | medium | quanto o Opus pensa (low, medium, high) |
 | `TETO_USD_POR_RODADA` | 25 | para de começar chamadas novas quando a rodada chega aqui |
 | `TETO_USD_POR_AGENTE` | 3 | limite de um agente (só pelo Claude Code) |
-| `MAX_PERGUNTAS` | 10 | perguntas por rodada; as outras ficam para a próxima, 20 minutos depois |
+| `MAX_PERGUNTAS` | 10 | perguntas por rodada; as outras ficam para a próxima |
 | `TORNEIOS` | minibench,fall-futureeval-2026,spring-futureeval-2027 | em quais torneios entrar |
 | `CEREBRO` | auto | `claude-code` ou `api`, se houver mais de uma senha |
 

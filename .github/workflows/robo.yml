@@ -1,14 +1,13 @@
 name: Robô
 
-# Sozinho, a cada 20 minutos, no modo torneio. Só funciona depois que a variável LIGADO valer "sim"
-# (Settings > Secrets and variables > Actions > Variables). Na mão, em "Run workflow", dá para
-# escolher qualquer modo sem ligar o automático.
+# Sozinho, no modo torneio, pelo agendamento do GitHub e pelo relógio externo (ver README). Os dois
+# só funcionam com a variável LIGADO valendo "sim" (Settings > Secrets and variables > Actions >
+# Variables). Na mão, em "Run workflow", dá para escolher qualquer modo sem ligar o automático.
 on:
   schedule:
-    # Três linhas em vez de "*/20": o GitHub atrasa e pula horários cheios e intervalos curtos.
-    - cron: "11 * * * *"
-    - cron: "31 * * * *"
-    - cron: "51 * * * *"
+    # O GitHub pula a maioria dos horários: nas primeiras 7 horas fez 1 de umas 22 rodadas. Pedir mais
+    # vezes aumenta a chance de uma sair. Rodada sem pergunta nova não gasta nada do Claude.
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
   workflow_dispatch:
     inputs:
       modo:
@@ -16,6 +15,10 @@ on:
         type: choice
         options: [verificar, teste, torneio, placar]
         default: verificar
+      automatico:
+        description: Usado pelo relógio externo (obedece à variável LIGADO)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +30,7 @@ concurrency:
 
 jobs:
   robo:
-    if: github.event_name != 'schedule' || vars.LIGADO == 'sim'
+    if: vars.LIGADO == 'sim' || (github.event_name != 'schedule' && !inputs.automatico)
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
