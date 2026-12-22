@@ -1,0 +1,47 @@
+name: Relógio
+
+# O agendamento do GitHub pula quase todos os horários. Aqui cada batida espera 15 minutos, chama uma
+# rodada do robô e chama a próxima batida. O agendamento abaixo só religa a corrente se ela parar.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11,41 * * * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/relogio.yml]
+
+permissions:
+  actions: write
+
+# Uma corrente só: a batida que chega a mais fica na fila e é trocada pela próxima.
+concurrency:
+  group: relogio
+  cancel-in-progress: false
+
+jobs:
+  batida:
+    if: vars.LIGADO == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Com "Wait timer" de 15 minutos neste ambiente, a espera acontece sem ocupar máquina nenhuma.
+    environment: relogio
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Completa 15 minutos, se o ambiente não esperou
+        run: |
+          inicio=$(date -d "$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)" +%s)
+          falta=$(( inicio + 900 - $(date +%s) ))
+          echo "Faltam ${falta}s"
+          if [ "$falta" -gt 0 ]; then sleep "$falta"; fi
+      - name: Chama o robô
+        run: gh workflow run robo.yml --ref main -f modo=torneio -f automatico=true
+      - name: Chama a próxima batida
+        if: ${{ !cancelled() }}
+        run: |
+          for espera in 5 20 60 120 0; do
+            gh workflow run relogio.yml --ref main && exit 0
+            sleep "$espera"
+          done
+          exit 1

@@ -23,9 +23,15 @@ Ele roda no GitHub, sem computador ligado. **Só começa a gastar e a enviar dep
 
 Nunca cole uma senha em conversa, código ou arquivo do repositório.
 
+## Relógio
+
+O agendamento do GitHub falha muito: pula rodadas e às vezes fica horas parado. As perguntas ficam abertas por poucas horas, então o robô tem um relógio próprio (`relogio.yml`): cada batida espera 15 minutos, chama uma rodada e chama a próxima batida. Rodada sem pergunta nova não gasta nada do Claude.
+
+Para a espera não ocupar uma máquina do GitHub, em **Settings > Environments > relogio** marque **Wait timer**, escreva `15` e clique em **Save protection rules**. Com `LIGADO` desligado o relógio para. Ao ligar de novo, abra **Actions > Relógio > Run workflow** uma vez.
+
 ## Relógio externo
 
-O agendamento do GitHub falha muito: pula rodadas e às vezes fica horas parado. As perguntas ficam abertas por poucas horas, então vale usar um relógio de fora, grátis, que chama o robô de 20 em 20 minutos.
+Só se o relógio de cima falhar. É um serviço de fora, grátis, que chama o robô de 20 em 20 minutos.
 
 1. Crie uma [chave do GitHub](https://github.com/settings/personal-access-tokens/new) só para isso. Em **Repository access**, escolha **Only select repositories** e marque só este. Em **Permissions**, dê **Actions: Read and write** e mais nada.
 2. Crie uma conta em [cron-job.org](https://cron-job.org) e um **cronjob** com:

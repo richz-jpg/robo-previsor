@@ -1,7 +1,7 @@
 name: Mantém ligado
 
 # O GitHub desliga os agendamentos de um repositório público que fica 60 dias sem mudança.
-# Religar os dois arquivos toda semana evita que o robô pare no meio da temporada.
+# Religar os arquivos toda semana evita que o robô pare no meio da temporada.
 on:
   schedule:
     - cron: "17 9 * * 1"
@@ -19,6 +19,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for arquivo in robo.yml mantem-ligado.yml; do
+          for arquivo in robo.yml relogio.yml mantem-ligado.yml; do
             gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$arquivo/enable"
           done
